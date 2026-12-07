@@ -28,8 +28,8 @@ def check_report_numbers(root: Path, tex_text: str):
                 assert token in tex_text, f"Missing exact table entry {ds}/{m}/{met}: {token}"
                 checked += 1
 
-    # Check all ablation rows
-    abl_models = ['cmrpatt', 'cmrpatt_no3dpp', 'cmrpatt_norelpool', 'cmrpatt_novarrec', 'cmrpatt_bpronly']
+    # Check all ablation rows (both global metrics and 21-30 long-sequence column)
+    abl_models = ['cmrpatt', 'cmrpatt_no3dpp', 'cmrpatt_norelpool', 'cmrpatt_novarrec', 'cmrpatt_bpronly', 'patt2']
     for ds in ['grocery', 'ml1m']:
         for m in abl_models:
             for met in ['HR@5', 'NDCG@5', 'HR@20', 'NDCG@20']:
@@ -37,6 +37,10 @@ def check_report_numbers(root: Path, tex_text: str):
                 token = f"{row['mean']:.4f}\\pm{row['sample_std']:.4f}"
                 assert token in tex_text, f"Missing ablation entry {ds}/{m}/{met}: {token}"
                 checked += 1
+            grow = grp[(grp.dataset == ds) & (grp.model == m) & (grp.group == '21-30')].iloc[0]
+            gtoken = f"{grow['mean']:.4f}\\pm{grow['sample_std']:.4f}"
+            assert gtoken in tex_text, f"Missing 21-30 ablation entry {ds}/{m}: {gtoken}"
+            checked += 1
 
     # Check key stratified & diagnostic numbers mentioned in prose
     gro_21_30 = grp[(grp.dataset == 'grocery') & (grp.model == 'cmrpatt') & (grp.group == '21-30')].iloc[0]

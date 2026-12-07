@@ -24,8 +24,8 @@ PALETTE = {
 
 LABELS = {
     'cmrpatt': 'CMR-PAtt (Ours)',
-    'patt2': 'PAtt2',
-    'lcpatt2': 'LC-PAtt2',
+    'patt2': 'PAtt$_2$',
+    'lcpatt2': 'LC-PAtt$_2$',
     'sasrec': 'SASRec',
     'caser': 'Caser',
     'gru4rec': 'GRU4Rec',
@@ -90,13 +90,13 @@ def make_fig1_architecture(out_dir: Path):
     ax.axis('off')
 
     # Top lane: Vanilla PAtt2
-    ax.text(0.01, 0.94, '(a) Vanilla PAtt2: Unnormalized Pairwise Exponential Gate & Long-Sequence Dilution',
+    ax.text(0.01, 0.94, '(a) Vanilla PAtt$_2$: Unnormalized Pairwise Exponential Gate & Long-Sequence Dilution',
             fontsize=9.6, fontweight='bold', color='#1B5E91', va='center')
     draw_box(ax, 0.01, 0.72, 0.17, 0.16, 'Forward Pos\n$\\mathbf{e}_{v_t} + \\mathbf{p}_t$', fc='#EBF5FB', ec='#1B5E91')
     draw_box(ax, 0.22, 0.72, 0.17, 0.16, 'Single Sampler\n$\\mathbf{S}=\\mathbf{M}\\mathbf{W}_S,\\; \\mathbf{L}$', fc='#EBF5FB', ec='#1B5E91')
     draw_box(ax, 0.43, 0.72, 0.18, 0.16, '2-DPP Minors Only\n$p^{(2)}_{rt} \\propto L_{rr}L_{tt}-L_{rt}^2$', fc='#EBF5FB', ec='#1B5E91')
     draw_box(ax, 0.65, 0.72, 0.16, 0.16, 'Raw Gate\n$D_{rt}=e^{-\\lambda p^{(2)}_{rt}}$', fc='#FDEDEC', ec='#B03A2E')
-    draw_box(ax, 0.84, 0.72, 0.15, 0.16, 'Unbounded Sum\n$\\|\\mathbf{DM}\\|/\\|\\mathbf{M}\\| \\to 17\\times$', fc='#FADBD8', ec='#922B21', bold=True, tc='#78281F')
+    draw_box(ax, 0.84, 0.72, 0.15, 0.16, 'Unbounded Sum\n$\\|\\mathbf{DM}\\|_2/\\|\\mathbf{M}\\|_2 \\to 19\\times$', fc='#FADBD8', ec='#922B21', bold=True, tc='#78281F')
     for x1, x2 in [(0.18, 0.22), (0.39, 0.43), (0.61, 0.65), (0.81, 0.84)]:
         draw_arrow(ax, x1, 0.80, x2, 0.80, color='#1B5E91')
 
@@ -118,11 +118,11 @@ def make_fig1_architecture(out_dir: Path):
     draw_box(ax, 0.39, 0.16, 0.21, 0.16, 'Exact 3-DPP Contraction\n$\\mathbf{G}=\\mathbf{L}^2 \\Rightarrow M^{(3)}_{rt}$ in $O(T^3)$\n(Zero Sampling Noise)',
              fc='#FADBD8', ec='#B82E2E', fontsize=7.7, bold=True, tc='#78281F')
 
-    draw_box(ax, 0.64, 0.20, 0.17, 0.28, 'Stabilized Gate $\\tilde{\\mathbf{D}}$\n$\\tilde{p}=(1\\!-\\!\\alpha)p^{(2)}+\\alpha p^{(3)}$\n$e^{-\\lambda_n \\tilde{p}_{rt} - \\gamma(r-t)}$\n$\\ell_2$ Unit-Row Norm',
-             fc='#E8F8F5', ec='#117A65', fontsize=7.8)
+    draw_box(ax, 0.64, 0.20, 0.17, 0.28, 'Stabilized Gate $\\tilde{\\mathbf{D}}$\n$\\tilde{p}=(1\\!-\\!\\alpha)p^{(2)}+\\alpha p^{(3)}$\n$e^{-\\lambda_n \\tilde{p}_{rt} - \\gamma(r-t)}$\n$\\ell_2$ Row Norm + LN',
+             fc='#E8F8F5', ec='#117A65', fontsize=7.7)
 
-    draw_box(ax, 0.84, 0.20, 0.15, 0.28, 'Dual-Horizon $\\mathbf{u}$ &\nDebiased InfoNCE\n$(1\\!-\\!\\beta)\\mathbf{h}_n + \\beta\\bar{\\mathbf{h}}$\nSeen-Mask + LogQ',
-             fc='#EBF5FB', ec='#1B5E91', fontsize=7.6, bold=True)
+    draw_box(ax, 0.84, 0.20, 0.15, 0.28, 'FFN, DualPool $\\mathbf{u}$\n& Debiased CL\n$(1\\!-\\!\\beta)\\mathbf{h}_n + \\beta\\bar{\\mathbf{h}}$\nSeen-Mask + LogQ',
+             fc='#EBF5FB', ec='#1B5E91', fontsize=7.5, bold=True)
 
     draw_arrow(ax, 0.17, 0.34, 0.20, 0.34, color='#B82E2E')
     draw_arrow(ax, 0.35, 0.38, 0.39, 0.43, color='#B82E2E')
@@ -131,9 +131,9 @@ def make_fig1_architecture(out_dir: Path):
     draw_arrow(ax, 0.60, 0.24, 0.64, 0.31, color='#117A65')
     draw_arrow(ax, 0.81, 0.34, 0.84, 0.34, color='#1B5E91')
 
-    # Value-free skip arrow from M to aggregation/residual
-    draw_arrow(ax, 0.09, 0.22, 0.91, 0.20, color='#566573', lw=0.95, rad=0.18)
-    ax.text(0.50, 0.04, 'Value-free direct representation path $\\tilde{\\mathbf{D}}\\mathbf{M} + \\mathbf{M}$ (preserves item embedding dot-product space)',
+    # Value-free skip arrow from input M directly to gated residual aggregation (D_tilde M + M)
+    draw_arrow(ax, 0.09, 0.22, 0.725, 0.20, color='#566573', lw=1.0, rad=0.20)
+    ax.text(0.41, 0.04, 'Value-free direct aggregation & residual $\\tilde{\\mathbf{D}}\\mathbf{M} + \\mathbf{M}$ (preserves item embedding dot-product space)',
             ha='center', va='center', fontsize=8.0, color='#34495E', style='italic')
 
     fig.tight_layout(pad=0.3)
@@ -165,7 +165,7 @@ def make_data_figures(root: Path, out_dir: Path):
     ax0 = fig.add_subplot(gs[0, 0])
     curve = pd.DataFrame(mech['curve'])
     ax0.plot(curve['length'], curve['patt2_ratio_mean'], color=PALETTE['patt2'], marker='o',
-             markersize=3.2, lw=1.5, label='PAtt2 ($\\|\\mathbf{DM}\\|_2 / \\|\\mathbf{M}\\|_2$)')
+             markersize=3.2, lw=1.5, label='PAtt$_2$ ($\\|\\mathbf{DM}\\|_2 / \\|\\mathbf{M}\\|_2$)')
     ax0.plot(curve['length'], curve['cmrpatt_ratio_mean'], color=PALETTE['cmrpatt'], marker='D',
              markersize=3.2, lw=1.6, label='CMR-PAtt ($\\|\\tilde{\\mathbf{D}}\\mathbf{M}\\|_2 / \\|\\mathbf{M}\\|_2$)')
     ax0.axhline(1.0, ls='--', lw=0.85, color='#7F8C8D', label='Unit residual scale')
@@ -181,7 +181,7 @@ def make_data_figures(root: Path, out_dir: Path):
     mask_upper = np.triu(np.ones_like(mat_p, dtype=bool), k=1)
 
     for idx_panel, (mat, title_txt, cmap_name) in enumerate([
-        (mat_p, '(b) PAtt2 Causal Weights', 'Blues'),
+        (mat_p, '(b) PAtt$_2$ Causal Weights', 'Blues'),
         (mat_c, '(c) CMR-PAtt Causal Weights', 'Reds'),
     ]):
         axh = fig.add_subplot(gs[0, idx_panel + 1])
@@ -220,9 +220,9 @@ def make_data_figures(root: Path, out_dir: Path):
         ('cmrpatt', 'CMR-PAtt (Full)'),
         ('cmrpatt_no3dpp', 'w/o 3-DPP Contraction'),
         ('cmrpatt_norelpool', 'w/o RelPos & DualPool'),
-        ('cmrpatt_novarrec', 'w/o L2-Norm & Recency'),
+        ('cmrpatt_novarrec', 'w/o $\\ell_2$-Norm & Recency'),
         ('cmrpatt_bpronly', 'w/o Debiased CL (BPR)'),
-        ('patt2', 'Base PAtt2'),
+        ('patt2', 'Base PAtt$_2$'),
     ]
     abl_colors = ['#B82E2E', '#D96B43', '#E09F3E', '#7F8C8D', '#5D6D7E', '#1B5E91']
     for col, (ds_short, ds_title) in enumerate([('grocery', 'Grocery'), ('ml1m', 'MovieLens-1M')]):
@@ -244,10 +244,10 @@ def make_data_figures(root: Path, out_dir: Path):
         span_x = max(right_edges) - lo_x
         hi_x = max(right_edges) + span_x * 0.25
         ax.set_xlim(lo_x, hi_x)
-        for bar, m_val, r_edge in zip(bars, means, right_edges):
+        for idx_b, (bar, m_val, r_edge) in enumerate(zip(bars, means, right_edges)):
             ax.text(r_edge + span_x * 0.025, bar.get_y() + bar.get_height() / 2,
                     f'{m_val:.4f}', va='center', ha='left', fontsize=8.0,
-                    fontweight='bold' if m_val == max(means) else 'normal')
+                    fontweight='bold' if idx_b == 0 else 'normal')
         ax.set_yticks(y_pos, [lbl for _, lbl in abl_order] if col == 0 else [''] * len(abl_order))
         ax.set_xlabel('Test NDCG@20 (mean $\\pm$ SD, 3 seeds)')
         ax.set_title(f'({"c" if col == 0 else "d"}) {ds_title}: Component Ablation', loc='left', fontweight='bold')
@@ -287,7 +287,7 @@ def make_data_figures(root: Path, out_dir: Path):
                 color='#1B5E91', alpha=0.88, capsize=2.2, label='Per-interaction micro avg.')
     axes[1].bar(x + w_bar / 2, macro['mean'], yerr=macro['sample_std'], width=w_bar,
                 color='#B82E2E', alpha=0.85, capsize=2.2, label='Per-user macro avg.')
-    axes[1].set_xticks(x, ['CMR-\nPAtt', 'PAtt2', 'LC-\nPAtt2', 'SASRec', 'Caser', 'GRU4Rec'], fontsize=8.0)
+    axes[1].set_xticks(x, ['CMR-\nPAtt', 'PAtt$_2$', 'LC-\nPAtt$_2$', 'SASRec', 'Caser', 'GRU4Rec'], fontsize=8.0)
     axes[1].set_ylim(0.34, 0.515)
     axes[1].set_ylabel('Test NDCG@20')
     axes[1].set_title('(b) MovieLens-1M: Aggregation Sensitivity', loc='left', fontweight='bold')

@@ -13,6 +13,7 @@
 \usepackage{fancyhdr}
 \usepackage{enumitem}
 \usepackage[font=small,labelfont=bf,labelsep=quad,skip=5pt]{caption}
+\usepackage{flafter}
 \usepackage{placeins}
 \usepackage{needspace}
 \usepackage[colorlinks=true,linkcolor=NavyAccent,citecolor=NavyAccent,urlcolor=NavyAccent]{hyperref}
@@ -22,7 +23,7 @@
 \definecolor{NavyAccent}{HTML}{1B4F72}
 \definecolor{BgSoft}{HTML}{F8F9FB}
 
-\linespread{1.22}
+\linespread{1.20}
 \setlength{\parskip}{2pt}
 \setlength{\headheight}{15pt}
 \setlength{\emergencystretch}{2.5em}
@@ -79,7 +80,7 @@
   \parbox{\dimexpr\linewidth-2\fboxsep}{%
     \vspace{4pt}
     \small\noindent\textbf{\heiti 摘\quad 要：}%
-    针对传统点积自注意力在稀疏短序列与重复消费场景下易过拟合的问题，Liu 等（KDD 2024）基于行列式点过程（DPP）提出了概率注意力模型 PAtt。本文在 ReChorus 框架中复现二元子集模型 $\text{PAtt}_2$，并通过激活诊断揭示其两项核心瓶颈：一是无归一化指数门控行和随序列长度线性膨胀，长度 30 时上下文与残差范数比升至 $19.22$，淹没近期状态；二是三阶子集概率受制于 $\binom{T}{3}$ 组合枚举，原文仅能采用小样本蒙特卡洛近似。为此，本文提出改进模型 \textbf{CMR-PAtt}：（1）由核平方矩阵 $\mathbf{G}=\mathbf{L}^2$ 导出三阶主子式边缘和的 $O(T^3)$ 闭式收缩方程，零采样方差融合二阶与三阶依赖；（2）设计亚线性对数缩放、有界时序衰减与 $\ell_2$ 单位行范数归一化，消除长序列尺度漂移；（3）引入目标相对位置编码与单标量双视野读出，自适应平衡短期转移与长期偏好；（4）融合训练集假负例掩码与 Log-Q 纠偏批内对比排序损失，缓解单负例 BPR 梯度退化。仅新增 2 个标量参数，CMR-PAtt 在 Grocery 与 MovieLens-1M 上全面超越 GRU4Rec、Caser、SASRec、$\text{PAtt}_2$ 及 $\text{LC-PAtt}_2$，测试 NDCG@20 分别达 \textbf{0.4003}（较 $\text{PAtt}_2$ 提升 7.98\%，较 SASRec 提升 17.98\%）与 \textbf{0.4939}（较 $\text{PAtt}_2$ 提升 3.97\%，较 SASRec 提升 5.15\%），综合指标 F1@20 在两数据集上均位列第一。\par
+    针对传统点积自注意力在稀疏短序列与重复消费场景下易过拟合的问题，Liu 等（KDD 2024）基于行列式点过程（DPP）提出了概率注意力模型 PAtt。本文在 ReChorus 框架中复现二元子集模型 $\text{PAtt}_2$，并通过激活诊断揭示其两项核心瓶颈：一是无归一化指数门控行和随序列长度线性膨胀，长度 30 时上下文与残差范数比升至 $19.22$，淹没近期状态；二是三阶子集概率受制于 $\binom{T}{3}$ 组合枚举，原文仅能采用小样本蒙特卡洛近似。为此，本文提出改进模型 \textbf{CMR-PAtt}：（1）由核平方矩阵 $\mathbf{G}=\mathbf{L}^2$ 导出三阶主子式边缘和的 $O(T^3)$ 闭式收缩方程，零采样方差融合二阶与三阶依赖；（2）设计亚线性组合规模缩放、有界时序衰减与 $\ell_2$ 单位行范数归一化，消除长序列尺度漂移；（3）引入目标相对位置编码与单标量双视野读出，自适应平衡短期转移与长期偏好；（4）融合训练集假负例掩码与 Log-Q 纠偏批内对比排序损失，缓解单负例 BPR 梯度退化。仅新增 2 个标量参数，CMR-PAtt 在 Grocery 与 MovieLens-1M 上全面超越 GRU4Rec、Caser、SASRec、$\text{PAtt}_2$ 及 $\text{LC-PAtt}_2$，测试 NDCG@20 分别达 \textbf{0.4003}（较 $\text{PAtt}_2$ 提升 7.98\%，较 SASRec 提升 17.98\%）与 \textbf{0.4939}（较 $\text{PAtt}_2$ 提升 3.97\%，较 SASRec 提升 5.15\%），综合指标 F1@20 在两数据集上均位列第一。\par
     \vspace{3pt}
     \noindent\textbf{\heiti 关键词：}序列推荐；概率注意力；行列式点过程；主子式收缩；方差稳定化；采样纠偏对比学习
     \vspace{4pt}
@@ -119,11 +120,11 @@
   \end{cases}
   \label{eq:patt2_gate}
 \end{equation}
-并省去 Value 投影，直接计算 $\mathbf{Z}=\operatorname{LN}(\mathbf{M}+\operatorname{Drop}(\mathbf{D}\mathbf{M}))$，再经 $d\to 4d\to d$ 的 GELU 前馈层与残差归一化输出 $\mathbf{H}\in\mathbb{R}^{T\times d}$。无投影聚合保留了历史与候选物品嵌入的同构内积空间，对短序列尤为关键。
+并省去 Value 投影，直接计算 $\mathbf{Z}=\operatorname{LN}(\mathbf{M}+\operatorname{Drop}(\mathbf{D}\mathbf{M}))$，再经 $d\to 4d\to d$ 的 GELU 前馈层与残差归一化输出 $\mathbf{H}\in\mathbb{R}^{T\times d}$。无投影聚合保留了历史与候选物品嵌入的同构内积空间，且输入窗口 $S_u$ 仅包含目标 $v_{n+1}$ 之前的已发生交互、监督信号仅作用于序列末端输出，全窗口主子式归一化严格无未来目标泄露。
 
-\begin{figure}[!t]
+\begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.98\linewidth]{fig1_architecture.pdf}
+  \includegraphics[width=0.96\linewidth]{fig1_architecture.pdf}
   \caption{基础模型 $\text{PAtt}_2$ 与改进模型 CMR-PAtt 的核心架构对比。（a）$\text{PAtt}_2$ 仅提取二阶主子式并叠加无归一化指数门控，长序列下聚合输出相对残差线性膨胀；（b）CMR-PAtt 利用 $\mathbf{G}=\mathbf{L}^2$ 闭式收缩三阶依赖，融合亚线性缩放、时序衰减与 $\ell_2$ 行归一化，并耦合双视野读出与去偏对比学习。}
   \label{fig:arch}
 \end{figure}
@@ -132,9 +133,9 @@
 
 核查原论文公式与作者开源仓库可发现两处偏差：作者代码先将矩阵展平再提取上三角，混入了重复项与对角项；同时在指数门控外附加了论文式（8）未定义的 Softmax 分支。本文严格按论文公式实现 $\text{PAtt}_2$（独立枚举二阶行列式复核误差 $<10^{-12}$），并在 Grocery 全量验证集上定量测量注意力分布（图~\ref{fig:mech}），揭示出两项结构瓶颈：
 
-\begin{figure}[!t]
+\begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.98\linewidth]{fig2_mechanism_diagnostics.pdf}
+  \includegraphics[width=0.96\linewidth]{fig2_mechanism_diagnostics.pdf}
   \caption{Grocery 验证集内部注意力诊断与因果权重热力图。（a）上下文与残差范数比随序列长度 $n$ 的变化；（b）$\text{PAtt}_2$ 在 $n=20$ 样本上的权重退化为近全 1 下三角阵；（c）CMR-PAtt 恢复了语义区分度与近期聚焦结构。}
   \label{fig:mech}
 \end{figure}
@@ -171,7 +172,7 @@
 \end{equation}
 其中固定 $\alpha=0.5$（当 $n<3$ 时回退至 $p^{(2)}_{rt}$）。该收缩仅需一次 $T\times T$ 矩阵乘法，以零采样方差与零新增参数融合二阶与三阶依赖。
 
-\subsection{亚线性对数缩放、有界时序衰减与 \texorpdfstring{$\ell_2$}{L2} 方差稳定化门控}
+\subsection{亚线性组合规模缩放、有界时序衰减与 \texorpdfstring{$\ell_2$}{L2} 方差稳定化门控}
 
 我们将门控强度锚定在 $n_0=4$（$\binom{4}{2}=6$）作平方根亚线性缩放，并引入有界可学习时序衰减 $\gamma=\gamma_{\max}\sigma(\tilde{\gamma})\in(0,\gamma_{\max})$（$\gamma_{\max}=0.12$）：
 \begin{equation}
@@ -224,7 +225,7 @@
 
 实验基于 ReChorus（提交 \texttt{c164ec43}），采用两个结构迥异的数据集（表~\ref{tab:datasets}）：（1）\textbf{Grocery\_and\_Gourmet\_Food}（Grocery）：框架内置亚马逊食品购买序列，交互稀疏、短序列占优；（2）\textbf{MovieLens-1M}（\texttt{ML\_1MTOPK}）：保留评分 $\ge 4$ 正反馈并经 5-core 过滤，按全局时间戳 80\%/90\% 切分，序列稠密。两者均采用滚动历史协议并过滤冷启动样本。实现的向量化数据集类经校验与原生 \texttt{Dataset} 批次及梯度误差恒为 $0$。
 
-\begin{table}[!t]
+\begin{table}[!htb]
   \centering
   \small
   \caption{实验数据集统计特征与统一训练配置}
@@ -240,7 +241,7 @@
   \end{tabular}}
 \end{table}
 
-对比模型涵盖三类序列范式及概率注意力变体：\textbf{GRU4Rec}\cite{hidasi2016gru4rec}、\textbf{Caser}\cite{tang2018caser}、\textbf{SASRec}\cite{kang2018sasrec}、\textbf{PAtt$_2$}\cite{liu2024patt}（$\lambda=4$）、\textbf{LC-PAtt$_2$}（线性 $\binom{n}{2}$ 校准）与 \textbf{CMR-PAtt}。各模型在种子 14 下从 $\{10^{-3},10^{-4}\}$ 中仅凭验证集 NDCG@20 选定学习率（Grocery 上 GRU4Rec、Caser 为 $10^{-3}$，其余为 $10^{-4}$；MovieLens-1M 全部为 $10^{-3}$），再用种子 $\{14,42,2026\}$ 独立重训，报告测试均值与样本标准差。
+对比模型涵盖三类序列范式及概率注意力变体：\textbf{GRU4Rec}\cite{hidasi2016gru4rec}（64 维单层 GRU）、\textbf{Caser}\cite{tang2018caser}（高度 $\{1,2,3,4\}$ 水平卷积核各 16 通道、垂直卷积 4 通道）、\textbf{SASRec}\cite{kang2018sasrec}（单层单头因果自注意力）、\textbf{PAtt$_2$}\cite{liu2024patt}（单层，$\lambda=4$）、\textbf{LC-PAtt$_2$}（线性 $\binom{n}{2}$ 校准）与 \textbf{CMR-PAtt}。各模型在种子 14 下从 $\{10^{-3},10^{-4}\}$ 中仅凭验证集 NDCG@20 选定学习率（Grocery 上 GRU4Rec、Caser 为 $10^{-3}$，其余为 $10^{-4}$；MovieLens-1M 全部为 $10^{-3}$），再用种子 $\{14,42,2026\}$ 独立重训，报告测试均值与样本标准差。
 
 \subsection{评价指标与预测复算}
 
@@ -252,7 +253,7 @@
 
 表~\ref{tab:main_acc} 与图~\ref{fig:conv_abl}(a)(b) 给出了六个模型的测试准确性与验证收敛曲线：
 
-\begin{table}[!t]
+\begin{table}[!htb]
   \centering
   \small
   \caption{六个序列推荐模型在两个数据集测试集上的准确性对比（三种子均值 $\pm$ 样本标准差；最优\textbf{加粗}，次优加\underline{下划线}）}
@@ -281,44 +282,44 @@
   \end{tabular}}
 \end{table}
 
-首先，SASRec 稳定优于 GRU4Rec 与 Caser，而基础 $\text{PAtt}_2$ 在两数据集上进一步超越三类传统基线：Grocery 上 NDCG@20 较 SASRec 高出 $9.26\%$（$0.3708$ 对 $0.3393$），体现了单采样器无投影门控在稀疏序列上的优势；但在长序列占优的 MovieLens-1M 上领先幅度收窄至 $1.13\%$，印证了长序列权重均匀化问题。其次，$\text{LC-PAtt}_2$ 在 MovieLens-1M 仅微增 $+0.0021$，在 Grocery 却跌至 $0.3512$，说明刚性线性组合数惩罚无法跨场景泛化。最后，\textbf{CMR-PAtt} 仅增加 2 个标量参数即取得全面突破：Grocery 上 NDCG@5 较 $\text{PAtt}_2$ 提升 $\mathbf{12.00\%}$，NDCG@20 达 $\mathbf{0.4003}$（较 $\text{PAtt}_2$ 提升 $\mathbf{7.98\%}$，较 SASRec 提升 $\mathbf{17.98\%}$）；MovieLens-1M 上包揽全部四项准确性第一，NDCG@20 达 $\mathbf{0.4939}$（较 $\text{PAtt}_2$ 提升 $\mathbf{3.97\%}$，较 SASRec 提升 $\mathbf{5.15\%}$），且收敛更快。原论文采用全量评分、10-core 与留一法全库排序（原文表 2 MovieLens-1M 的 $\text{PAtt}_2$ NDCG@20 为 $0.0896$），本文遵循 ReChorus 时间切分与 100 候选采样协议，两套协议下概率注意力相对点积注意力的增益方向一致。
+首先，SASRec 稳定优于 GRU4Rec 与 Caser，而基础 $\text{PAtt}_2$ 在两数据集上进一步超越三类传统基线：Grocery 上 NDCG@20 较 SASRec 高出 $9.26\%$（$0.3708$ 对 $0.3393$），体现了单采样器无投影门控在稀疏序列上的优势；但在长序列占优的 MovieLens-1M 上领先幅度收窄至 $1.13\%$，印证了长序列权重均匀化问题。其次，$\text{LC-PAtt}_2$ 在 MovieLens-1M 仅微增 $+0.0021$，在 Grocery 却跌至 $0.3512$，说明刚性线性组合数惩罚无法跨场景泛化。最后，\textbf{CMR-PAtt} 仅增加 2 个标量参数即取得全面突破：Grocery 上 NDCG@5 较 $\text{PAtt}_2$ 提升 $\mathbf{12.00\%}$，NDCG@20 达 $\mathbf{0.4003}$（较 $\text{PAtt}_2$ 提升 $\mathbf{7.98\%}$，较 SASRec 提升 $\mathbf{17.98\%}$）；MovieLens-1M 上包揽全部四项准确性第一，NDCG@20 达 $\mathbf{0.4939}$（较 $\text{PAtt}_2$ 提升 $\mathbf{3.97\%}$，较 SASRec 提升 $\mathbf{5.15\%}$），且收敛更快：在 RTX 4060 Laptop GPU 上，CMR-PAtt 单次完整训练平均耗时分别为 $298.1\,\text{s}$ 与 $721.2\,\text{s}$，在 MovieLens-1M 上因早停收敛更快甚至短于 $\text{PAtt}_2$（$805.8\,\text{s}$）与 GRU4Rec（$809.7\,\text{s}$）。原论文采用全量评分、10-core 与留一法全库排序（原文表 2 MovieLens-1M 的 $\text{PAtt}_2$ NDCG@20 为 $0.0896$），本文遵循 ReChorus 时间切分与 100 候选采样协议，两套协议下概率注意力相对点积注意力的增益方向一致。
 
-\begin{figure}[!t]
+\begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.98\linewidth]{fig3_convergence_and_ablation.pdf}
+  \includegraphics[width=0.95\linewidth]{fig3_convergence_and_ablation.pdf}
   \caption{验证集收敛轨迹与受控消融实验。（a）（b）种子 14 的验证集 NDCG@20 收敛曲线；（c）（d）移除各创新模块后的测试集 NDCG@20（柱长为三种子均值，误差线为样本标准差，圆点为各次种子结果）。}
   \label{fig:conv_abl}
 \end{figure}
 
 \subsection{组件消融、结构控制与自适应参数分析}
 
-表~\ref{tab:ablation} 与图~\ref{fig:conv_abl}(c)(d) 报告了四组模块消融与 $\text{PAtt}_2$ 窄前馈（$4d\to 1d$）对照结果：
+表~\ref{tab:ablation} 与图~\ref{fig:conv_abl}(c)(d) 报告了四组受控模块消融结果（同步列出全测试集与 $21\text{--}30$ 长序列组 NDCG@20），并补充将 $\text{PAtt}_2$ 前馈层宽度由 $4d$ 缩至 $1d$ 的同宽对照：
 
-\begin{table}[!t]
+\begin{table}[!htb]
   \centering
   \small
-  \caption{CMR-PAtt 受控消融实验与 $\text{PAtt}_2$ 前馈宽度对照结果（三种子均值 $\pm$ 样本标准差）}
+  \caption{CMR-PAtt 受控模块消融实验结果（三种子均值 $\pm$ 样本标准差；同时报告全局与 $21\text{--}30$ 长序列组 NDCG@20）}
   \label{tab:ablation}
   \resizebox{\linewidth}{!}{%
-  \begin{tabular}{llrrrr}
+  \begin{tabular}{llrrrrr}
     \toprule
-    数据集 & 模型变体 & HR@5 & NDCG@5 & HR@20 & NDCG@20 \\
+    数据集 & 模型变体 & HR@5 & NDCG@5 & HR@20 & 全局 NDCG@20 & 长序列 (21--30) \\
     \midrule
     \multirow{6}{*}{Grocery}
-      & \textbf{CMR-PAtt（完整模型）} & $0.4422\pm0.0017$ & $0.3428\pm0.0027$ & $0.6441\pm0.0033$ & $0.4003\pm0.0029$ \\
-      & \quad w/o $3$-DPP 闭式收缩（$\alpha=0$） & $0.4433\pm0.0021$ & $0.3435\pm0.0018$ & $0.6449\pm0.0036$ & $0.4009\pm0.0026$ \\
-      & \quad w/o 相对位置与双视野读出 & $0.4373\pm0.0008$ & $0.3391\pm0.0008$ & $0.6408\pm0.0019$ & $0.3970\pm0.0005$ \\
-      & \quad w/o $\ell_2$ 归一化与时序衰减 & $0.4485\pm0.0021$ & $0.3423\pm0.0037$ & $0.6543\pm0.0003$ & $0.4010\pm0.0031$ \\
-      & \quad w/o 去偏对比损失（仅 BPR） & $0.4299\pm0.0010$ & $0.3097\pm0.0002$ & $0.6454\pm0.0029$ & $0.3716\pm0.0004$ \\
-      & $\text{PAtt}_2$（窄前馈对照 $4d\to 1d$） & $0.4269\pm0.0023$ & $0.3054\pm0.0027$ & $0.6503\pm0.0025$ & $0.3699\pm0.0020$ \\
+      & \textbf{CMR-PAtt（完整模型）} & $0.4422\pm0.0017$ & $0.3428\pm0.0027$ & $0.6441\pm0.0033$ & $0.4003\pm0.0029$ & $0.5372\pm0.0089$ \\
+      & \quad w/o $3$-DPP 闭式收缩（$\alpha=0$） & $0.4433\pm0.0021$ & $0.3435\pm0.0018$ & $0.6449\pm0.0036$ & $0.4009\pm0.0026$ & $0.5388\pm0.0070$ \\
+      & \quad w/o 相对位置与双视野读出 & $0.4373\pm0.0008$ & $0.3391\pm0.0008$ & $0.6408\pm0.0019$ & $0.3970\pm0.0005$ & $0.5375\pm0.0017$ \\
+      & \quad w/o $\ell_2$ 归一化与时序衰减 & $0.4485\pm0.0021$ & $0.3423\pm0.0037$ & $0.6543\pm0.0003$ & $0.4010\pm0.0031$ & $0.5069\pm0.0146$ \\
+      & \quad w/o 去偏对比损失（仅 BPR） & $0.4299\pm0.0010$ & $0.3097\pm0.0002$ & $0.6454\pm0.0029$ & $0.3716\pm0.0004$ & $0.4259\pm0.0025$ \\
+      & 基础 $\text{PAtt}_2$ & $0.4269\pm0.0025$ & $0.3061\pm0.0018$ & $0.6512\pm0.0022$ & $0.3708\pm0.0014$ & $0.4087\pm0.0018$ \\
     \midrule
     \multirow{6}{*}{MovieLens-1M}
-      & \textbf{CMR-PAtt（完整模型）} & $0.5515\pm0.0013$ & $0.4131\pm0.0021$ & $0.8299\pm0.0006$ & $\mathbf{0.4939\pm0.0017}$ \\
-      & \quad w/o $3$-DPP 闭式收缩（$\alpha=0$） & $0.5523\pm0.0049$ & $0.4133\pm0.0028$ & $0.8265\pm0.0016$ & $0.4925\pm0.0018$ \\
-      & \quad w/o 相对位置与双视野读出 & $0.5522\pm0.0009$ & $0.4126\pm0.0012$ & $0.8236\pm0.0037$ & $0.4914\pm0.0022$ \\
-      & \quad w/o $\ell_2$ 归一化与时序衰减 & $0.5486\pm0.0009$ & $0.4085\pm0.0024$ & $0.8261\pm0.0071$ & $0.4893\pm0.0046$ \\
-      & \quad w/o 去偏对比损失（仅 BPR） & $0.5333\pm0.0078$ & $0.3942\pm0.0071$ & $0.8259\pm0.0066$ & $0.4789\pm0.0068$ \\
-      & $\text{PAtt}_2$（窄前馈对照 $4d\to 1d$） & $0.5249\pm0.0057$ & $0.3864\pm0.0055$ & $0.8210\pm0.0091$ & $0.4726\pm0.0061$ \\
+      & \textbf{CMR-PAtt（完整模型）} & $0.5515\pm0.0013$ & $0.4131\pm0.0021$ & $0.8299\pm0.0006$ & $0.4939\pm0.0017$ & $0.4890\pm0.0015$ \\
+      & \quad w/o $3$-DPP 闭式收缩（$\alpha=0$） & $0.5523\pm0.0049$ & $0.4133\pm0.0028$ & $0.8265\pm0.0016$ & $0.4925\pm0.0018$ & $0.4877\pm0.0016$ \\
+      & \quad w/o 相对位置与双视野读出 & $0.5522\pm0.0009$ & $0.4126\pm0.0012$ & $0.8236\pm0.0037$ & $0.4914\pm0.0022$ & $0.4864\pm0.0021$ \\
+      & \quad w/o $\ell_2$ 归一化与时序衰减 & $0.5486\pm0.0009$ & $0.4085\pm0.0024$ & $0.8261\pm0.0071$ & $0.4893\pm0.0046$ & $0.4846\pm0.0045$ \\
+      & \quad w/o 去偏对比损失（仅 BPR） & $0.5333\pm0.0078$ & $0.3942\pm0.0071$ & $0.8259\pm0.0066$ & $0.4789\pm0.0068$ & $0.4754\pm0.0069$ \\
+      & 基础 $\text{PAtt}_2$ & $0.5290\pm0.0041$ & $0.3907\pm0.0018$ & $0.8205\pm0.0042$ & $0.4750\pm0.0017$ & $0.4717\pm0.0018$ \\
     \bottomrule
   \end{tabular}}
 \end{table}
@@ -327,28 +328,28 @@
 
 \textbf{（2）方差稳定化与三阶收缩的场景分工：} 移除 $\ell_2$ 归一化与时序衰减在 MovieLens-1M 上降低 $0.0046$ 且方差翻倍（$0.0017\to 0.0046$）；在 Grocery 上虽因 $78.1\%$ 样本为 $n\le 10$ 短序列使全局均值持平，但在 $21\text{--}30$ 长序列组从 $\mathbf{0.5372\pm0.0089}$ 跌至 $0.5069\pm0.0146$（$-0.0303$），印证其抑制长序列漂移的专有作用。同理，$3$-DPP 收缩在长历史占 $98.1\%$ 的 MovieLens-1M 上将微观与用户宏观 NDCG@20 分别推升至 $0.4939$ 与 $0.4053$（较无三阶版 $+0.0060$），契合高阶子集需丰富共现支撑的机理。
 
-\textbf{（3）参数自适应与宽度控制：} 移除相对位置与双视野读出在两数据集均引起退化。收敛后的门控标量呈现鲜明领域分化：Grocery 上 $\beta=0.0511\pm0.0035$（$\gamma=0.0882$），以 $94.9\%$ 权重聚焦末端即时购买意图；MovieLens-1M 上 $\beta=0.6358\pm0.0167$（$\gamma=0.1200$），侧重长期流派偏好均值。窄前馈 $\text{PAtt}_2$（参数少于 SASRec）仍达 $0.3699$ 与 $0.4726$，排除了前馈宽度干扰。
+\textbf{（3）参数自适应与宽度控制：} 移除相对位置与双视野读出在两数据集均引起退化。收敛后的门控标量呈现鲜明领域分化：Grocery 上 $\beta=0.0511\pm0.0035$（$\gamma=0.0882$），以 $94.9\%$ 权重聚焦末端即时购买意图；MovieLens-1M 上 $\beta=0.6358\pm0.0167$（$\gamma=0.1200$），侧重长期流派偏好均值。将 $\text{PAtt}_2$ 前馈宽度由 $4d$ 缩至 $1d$ 后（参数量降至 $572,480$ 与 $214,848$，少于 SASRec），三种子测试 NDCG@20 仍达 $0.3699\pm0.0020$ 与 $0.4726\pm0.0061$，排除了前馈宽度差异导致基线优势的可能。
 
 \subsection{序列长度分层、评价加权与多样性权衡}
 
 图~\ref{fig:strat} 展示了长度分层与评价加权对比，表~\ref{tab:diversity} 与图~\ref{fig:div} 汇总了多样性表现。在 Grocery 四个长度组中，$\text{PAtt}_2$ 在 $21\text{--}30$ 组（$1,143$ 条）停滞于 $0.4087$ 并落后 SASRec（$0.4413$），而 CMR-PAtt 在全部四组均居榜首（$0.3601$、$0.3916$、$0.4754$、$\mathbf{0.5372}$），最长组较 $\text{PAtt}_2$ 提升 $\mathbf{31.42\%}$。MovieLens-1M 切换为 226 名测试用户等权宏观均值后，$\text{LC-PAtt}_2$ 退居 $\text{PAtt}_2$ 之后（$0.3904$ 对 $0.3936$），CMR-PAtt 仍以 $\mathbf{0.4053\pm0.0049}$ 稳居第一。Grocery 候选去重复算后各模型同步微增约 $0.0005$（CMR-PAtt 为 $0.4008$），排序不变。
 
-\begin{figure}[!t]
+\begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.98\linewidth]{fig4_stratified_analysis.pdf}
+  \includegraphics[width=0.95\linewidth]{fig4_stratified_analysis.pdf}
   \caption{细粒度分层与评价加权鲁棒性分析。（a）Grocery 四个有效历史长度组的测试集 NDCG@20；（b）MovieLens-1M 按交互微观平均与按用户宏观平均的对比。}
   \label{fig:strat}
 \end{figure}
 
-\begin{table}[!t]
+\begin{table}[!htb]
   \centering
   \small
-  \caption{去重 Top-20 推荐列表的多样性与准确性—多样性调和指标对比（三种子均值 $\pm$ 样本标准差）}
+  \caption{去重 Top-20 推荐列表的多样性与准确性—多样性调和指标对比（三种子均值 $\pm$ 样本标准差；最优\textbf{加粗}，次优加\underline{下划线}）}
   \label{tab:diversity}
   \resizebox{\linewidth}{!}{%
-  \begin{tabular}{lrrr|rrr}
+  \begin{tabular}{lrrr@{\hspace{14pt}}rrr}
     \toprule
-    \multirow{2}{*}{模型} & \multicolumn{3}{c|}{Grocery（57 个商品类目）} & \multicolumn{3}{c}{MovieLens-1M（18 个原子流派）} \\
+    \multirow{2}{*}{模型} & \multicolumn{3}{c}{Grocery（57 个商品类目）} & \multicolumn{3}{c}{MovieLens-1M（18 个原子流派）} \\
     \cmidrule(lr){2-4}\cmidrule(lr){5-7}
      & CC@20 & ILD@20 & F1@20 & CC@20 & ILD@20 & F1@20 \\
     \midrule
@@ -362,18 +363,19 @@
   \end{tabular}}
 \end{table}
 
-\begin{figure}[!t]
+\begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.98\linewidth]{fig5_accuracy_diversity.pdf}
+  \includegraphics[width=0.95\linewidth]{fig5_accuracy_diversity.pdf}
   \caption{推荐准确性（NDCG@20）与列表内多样性（ILD@20）的权衡关系（右上角为双优区域）。}
   \label{fig:div}
 \end{figure}
 
 多样性方面（表~\ref{tab:diversity}、图~\ref{fig:div}），在单品类标注的 Grocery 上，Log-Q 流行度纠偏抑制了头部单品垄断，使 CMR-PAtt 同时取得最高准确性与最高多样性（ILD@20 达 $\mathbf{0.0913}$，较 $\text{PAtt}_2$ 提升 $4.15\%$）；在多流派复合标注的 MovieLens-1M 上，精准聚焦用户偏好流派带来约 $1\%$ 的 ILD 微幅收敛，但凭借近 $4\%$ 的准确性跃升，CMR-PAtt 在两数据集的综合指标 F1@20 上双双位居第一（$\mathbf{0.0617}$ 与 $\mathbf{0.5636}$）。
 
+\FloatBarrier
 \section{结论与展望}
 
-本文在 ReChorus 框架中完成了 KDD 2024 概率注意力模型 $\text{PAtt}_2$ 的精确复现与诊断，针对其长序列残差淹没与三阶子集组合计算瓶颈提出了 \textbf{CMR-PAtt}。通过 $\mathbf{G}=\mathbf{L}^2$ 导出 $3$-DPP 边缘和的 $O(T^3)$ 闭式收缩方程，结合亚线性对数缩放、时序衰减与 $\ell_2$ 行归一化稳定跨长度上下文方差，并配合相对位置双视野读出与假负例掩码 Log-Q 对比排序，仅增加 2 个标量参数即在 Grocery 与 MovieLens-1M 上实现 $7.98\%$ 与 $3.97\%$ 的 NDCG@20 提升，大幅优于 GRU4Rec、Caser 与 SASRec。后续工作可借助牛顿—吉拉德迹恒等式拓展四阶以上闭式收缩，并探索全库检索下的动态难负例采样。
+本文在 ReChorus 框架中完成了 KDD 2024 概率注意力模型 $\text{PAtt}_2$ 的精确复现与诊断，针对其长序列残差淹没与三阶子集组合计算瓶颈提出了 \textbf{CMR-PAtt}。通过 $\mathbf{G}=\mathbf{L}^2$ 导出 $3$-DPP 边缘和的 $O(T^3)$ 闭式收缩方程，结合亚线性组合规模缩放、时序衰减与 $\ell_2$ 行归一化稳定跨长度上下文方差，并配合相对位置双视野读出与假负例掩码 Log-Q 对比排序，仅增加 2 个标量参数即在 Grocery 与 MovieLens-1M 上实现 $7.98\%$ 与 $3.97\%$ 的 NDCG@20 提升，大幅优于 GRU4Rec、Caser 与 SASRec。后续工作可借助牛顿—吉拉德迹恒等式拓展四阶以上闭式收缩，并探索全库检索下的动态难负例采样。
 
 \section*{小组分工与代码仓库}
 
