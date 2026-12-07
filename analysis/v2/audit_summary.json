@@ -1,0 +1,6 @@
+{
+  "status": "V2_COMPLETE_ANALYSIS_PASS",
+  "audited_final_runs": 60,
+  "max_prediction_recompute_abs_error": 0.0,
+  "candidate_alignment_verified": true
+}

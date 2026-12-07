@@ -1,0 +1,13 @@
+{
+  "status": "V2_RELEASE_VERIFICATION_PASS",
+  "body_cjk_chars": 3432,
+  "total_cjk_chars": 3977,
+  "figure_count": 5,
+  "verified_table_and_prose_numbers": 129,
+  "overfull_boxes": 0,
+  "pdf_bytes": 650696,
+  "pdf_sha256": "da06dd16b3ad367eb70fde46a5fc812d6d637726baeb97927897058d182fd276",
+  "zip_entries": 57,
+  "zip_bytes": 1108391,
+  "zip_sha256": "1aa3338f68ab6ec8d3909b367a4f7f925d01017d36a48e3c42046aed55c52824"
+}

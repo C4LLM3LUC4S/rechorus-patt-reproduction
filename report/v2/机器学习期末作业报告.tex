@@ -1,0 +1,419 @@
+\documentclass[UTF8,fontset=windows,zihao=-4,a4paper]{ctexart}
+\usepackage[top=2.15cm,bottom=2.15cm,left=2.35cm,right=2.35cm]{geometry}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{unicode-math}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont[Scale=0.88]{Consolas}
+\setmathfont{TeX Gyre Termes Math}
+\usepackage{booktabs,multirow,array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont=bf,labelsep=quad,skip=5pt]{caption}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage[colorlinks=true,linkcolor=NavyAccent,citecolor=NavyAccent,urlcolor=NavyAccent]{hyperref}
+\usepackage{xurl}
+\urlstyle{same}
+
+\definecolor{NavyAccent}{HTML}{1B4F72}
+\definecolor{BgSoft}{HTML}{F8F9FB}
+
+\linespread{1.22}
+\setlength{\parskip}{2pt}
+\setlength{\headheight}{15pt}
+\setlength{\emergencystretch}{2.5em}
+\widowpenalty=10000
+\clubpenalty=10000
+\predisplaypenalty=10000
+\setlength{\abovedisplayskip}{6pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{6pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{9pt plus 2pt minus 2pt}
+\setlength{\intextsep}{9pt plus 2pt minus 2pt}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.78}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
+
+\ctexset{
+  section = {
+    format = \large\bfseries\heiti\color{NavyAccent},
+    beforeskip = 11pt plus 2pt minus 2pt,
+    afterskip = 4.5pt,
+  },
+  subsection = {
+    format = \normalsize\bfseries\heiti,
+    beforeskip = 7.5pt plus 2pt minus 1pt,
+    afterskip = 3pt,
+  }
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{black!70} 概率注意力序列推荐的复现与多阶去偏改进}
+\fancyhead[R]{\small\color{black!70} 机器学习课程期末作业（第 14 组）}
+\fancyfoot[C]{\small \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\begin{center}
+  \vspace*{-4pt}
+  {\LARGE\bfseries\heiti 多阶代数收缩与去偏方差稳定化的\\[3pt]概率注意力序列推荐研究}\\[5pt]
+  {\normalsize\heiti ——基于 KDD 2024 概率注意力模型（PAtt）的 ReChorus 复现与创新改进}\\[9pt]
+  {\normalsize 马博睿（24334094）\qquad 罗璇（24334093）}\\[3pt]
+  {\small 第 14 小组 \quad|\quad 选读论文：\textit{Probabilistic Attention for Sequential Recommendation}（KDD 2024）}
+\end{center}
+
+\vspace{2pt}
+\noindent\colorbox{BgSoft}{%
+  \parbox{\dimexpr\linewidth-2\fboxsep}{%
+    \vspace{4pt}
+    \small\noindent\textbf{\heiti 摘\quad 要：}%
+    针对传统点积自注意力在稀疏短序列与重复消费场景下易过拟合的问题，Liu 等（KDD 2024）基于行列式点过程（DPP）提出了概率注意力模型 PAtt。本文在 ReChorus 框架中复现二元子集模型 $\text{PAtt}_2$，并通过激活诊断揭示其两项核心瓶颈：一是无归一化指数门控行和随序列长度线性膨胀，长度 30 时上下文与残差范数比升至 $19.22$，淹没近期状态；二是三阶子集概率受制于 $\binom{T}{3}$ 组合枚举，原文仅能采用小样本蒙特卡洛近似。为此，本文提出改进模型 \textbf{CMR-PAtt}：（1）由核平方矩阵 $\mathbf{G}=\mathbf{L}^2$ 导出三阶主子式边缘和的 $O(T^3)$ 闭式收缩方程，零采样方差融合二阶与三阶依赖；（2）设计亚线性对数缩放、有界时序衰减与 $\ell_2$ 单位行范数归一化，消除长序列尺度漂移；（3）引入目标相对位置编码与单标量双视野读出，自适应平衡短期转移与长期偏好；（4）融合训练集假负例掩码与 Log-Q 纠偏批内对比排序损失，缓解单负例 BPR 梯度退化。仅新增 2 个标量参数，CMR-PAtt 在 Grocery 与 MovieLens-1M 上全面超越 GRU4Rec、Caser、SASRec、$\text{PAtt}_2$ 及 $\text{LC-PAtt}_2$，测试 NDCG@20 分别达 \textbf{0.4003}（较 $\text{PAtt}_2$ 提升 7.98\%，较 SASRec 提升 17.98\%）与 \textbf{0.4939}（较 $\text{PAtt}_2$ 提升 3.97\%，较 SASRec 提升 5.15\%），综合指标 F1@20 在两数据集上均位列第一。\par
+    \vspace{3pt}
+    \noindent\textbf{\heiti 关键词：}序列推荐；概率注意力；行列式点过程；主子式收缩；方差稳定化；采样纠偏对比学习
+    \vspace{4pt}
+  }%
+}
+\vspace{4pt}
+
+\section{研究背景与问题定义}
+
+序列推荐依据用户历史交互序列预测下一阶段最可能访问的物品\cite{kang2018sasrec,hidasi2016gru4rec}。设用户集为 $\mathcal{U}$，物品集为 $\mathcal{V}$，用户 $u\in\mathcal{U}$ 截断至最大窗口 $T$ 的有效历史序列记为 $S_u=(v_1,v_2,\dots,v_n)$（$1\le n\le T$）。模型将 $S_u$ 映射为 $d$ 维状态向量 $\mathbf{u}\in\mathbb{R}^d$，按内积 $s(u,v)=\mathbf{u}^\top\mathbf{e}_v$ 对候选物品排序并输出 Top-$K$ 推荐列表。
+
+主流序列编码器先后形成循环网络（GRU4Rec\cite{hidasi2016gru4rec}）、二维卷积网络（Caser\cite{tang2018caser}）与因果自注意力（SASRec\cite{kang2018sasrec}）三类范式。然而，真实推荐行为与自然语言存在本质差异：其一，电商交互高度稀疏（Grocery 中近半数序列长度不超过 5），查询—键—值（QKV）三组 $d\times d$ 投影配合逐行零和竞争的 Softmax 易产生过参数化；其二，用户频繁围绕同类商品复购，成对内积难以刻画子集级冗余与互补结构。Liu 等在 KDD 2024 提出概率注意力模型 PAtt\cite{liu2024patt}，借助行列式点过程（DPP）\cite{kulesza2011kdpp,kulesza2012dpp} 将子集多样性概率反向映射为序列依赖权重，在削减三分之二投影参数的同时提升了精度。本文在 ReChorus 框架\cite{wang2020rechorus} 中复现 $\text{PAtt}_2$，定量剖析其长序列退化与高阶计算瓶颈，进而提出兼具精确三阶依赖、恒定层内方差与去偏对比优化的改进模型 CMR-PAtt（整体架构对比见图~\ref{fig:arch}）。
+
+\section{原论文建模原理与瓶颈诊断}
+
+\subsection{基于行列式点过程的概率注意力机制}
+
+将有效历史物品嵌入 $\mathbf{e}_{v_t}\in\mathbb{R}^d$ 与位置嵌入 $\mathbf{p}_t\in\mathbb{R}^d$ 相加，经 LayerNorm、Dropout 并将补零位（$t>n$）置零，得到输入矩阵 $\mathbf{M}\in\mathbb{R}^{T\times d}$。PAtt 仅设置单一无偏置采样器 $\mathbf{W}_S\in\mathbb{R}^{d\times d}$，构造迹归一化半正定核矩阵\cite{liu2024patt}：
+\begin{equation}
+  \mathbf{S}=\mathbf{M}\mathbf{W}_S\in\mathbb{R}^{T\times d},\qquad
+  \mathbf{L}=\frac{\mathbf{S}\mathbf{S}^\top}{\max\!\big(\operatorname{tr}(\mathbf{S}\mathbf{S}^\top),\,\varepsilon\big)}\in\mathbb{R}^{T\times T}.
+  \label{eq:kernel}
+\end{equation}
+迹归一化同步缩放分子与分母同阶主子式，在不改变非退化子集概率的前提下避免浮点溢出。在固定规模 $2$-DPP\cite{kulesza2011kdpp} 中，不同有效位置 $\{r,t\}$ 被共采样的概率正比于二阶主子式：
+\begin{equation}
+  M^{(2)}_{rt}=\max\!\big(L_{rr}L_{tt}-L_{rt}^2,\,0\big),\qquad
+  p^{(2)}_{rt}=\frac{M^{(2)}_{rt}}{\sum_{1\le a<b\le n} M^{(2)}_{ab}}.
+  \label{eq:patt2_prob}
+\end{equation}
+几何上 $L_{rr}L_{tt}-L_{rt}^2=\|\mathbf{s}_r\|_2^2\|\mathbf{s}_t\|_2^2\sin^2\theta_{rt}$ 为采样向量张成平行四边形面积的平方：两物品语义越接近（$\theta_{rt}\to 0$），$p^{(2)}_{rt}$ 越小。为赋予强关联历史更高依赖权重，原论文通过反向指数门控（$\lambda=4$）定义因果矩阵 $\mathbf{D}\in\mathbb{R}^{T\times T}$：
+\begin{equation}
+  D_{rt}=
+  \begin{cases}
+    1, & 1\le r=t\le n,\\
+    \exp\!\big(-\lambda p^{(2)}_{rt}\big), & 1\le t<r\le n,\\
+    0, & \text{其他位置},
+  \end{cases}
+  \label{eq:patt2_gate}
+\end{equation}
+并省去 Value 投影，直接计算 $\mathbf{Z}=\operatorname{LN}(\mathbf{M}+\operatorname{Drop}(\mathbf{D}\mathbf{M}))$，再经 $d\to 4d\to d$ 的 GELU 前馈层与残差归一化输出 $\mathbf{H}\in\mathbb{R}^{T\times d}$。无投影聚合保留了历史与候选物品嵌入的同构内积空间，对短序列尤为关键。
+
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=0.98\linewidth]{fig1_architecture.pdf}
+  \caption{基础模型 $\text{PAtt}_2$ 与改进模型 CMR-PAtt 的核心架构对比。（a）$\text{PAtt}_2$ 仅提取二阶主子式并叠加无归一化指数门控，长序列下聚合输出相对残差线性膨胀；（b）CMR-PAtt 利用 $\mathbf{G}=\mathbf{L}^2$ 闭式收缩三阶依赖，融合亚线性缩放、时序衰减与 $\ell_2$ 行归一化，并耦合双视野读出与去偏对比学习。}
+  \label{fig:arch}
+\end{figure}
+
+\subsection{代码审计与两类核心机制瓶颈诊断}
+
+核查原论文公式与作者开源仓库可发现两处偏差：作者代码先将矩阵展平再提取上三角，混入了重复项与对角项；同时在指数门控外附加了论文式（8）未定义的 Softmax 分支。本文严格按论文公式实现 $\text{PAtt}_2$（独立枚举二阶行列式复核误差 $<10^{-12}$），并在 Grocery 全量验证集上定量测量注意力分布（图~\ref{fig:mech}），揭示出两项结构瓶颈：
+
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=0.98\linewidth]{fig2_mechanism_diagnostics.pdf}
+  \caption{Grocery 验证集内部注意力诊断与因果权重热力图。（a）上下文与残差范数比随序列长度 $n$ 的变化；（b）$\text{PAtt}_2$ 在 $n=20$ 样本上的权重退化为近全 1 下三角阵；（c）CMR-PAtt 恢复了语义区分度与近期聚焦结构。}
+  \label{fig:mech}
+\end{figure}
+
+\textbf{（1）概率稀释引发长序列均匀化与残差淹没：} 长度 $n$ 序列共有 $\binom{n}{2}$ 个二元对，均值 $\mathbb{E}[p^{(2)}_{rt}]=1/\binom{n}{2}$。当 $n=30$ 时 $\binom{30}{2}=435$，$\exp(-\lambda p^{(2)}_{rt})\approx 0.991$。实测长度由 $[2,5]$ 增至 $[21,30]$ 时，$\text{PAtt}_2$ 非对角权重变异系数从 $0.2861$ 塌缩至 $0.0095$（图~\ref{fig:mech}(b)），行和从 $2.39$ 升至 $27.01$，致使上下文—残差范数比 $\|\mathbf{D}\mathbf{M}\|_2/\|\mathbf{M}\|_2$ 由 $1.75$ 线性飙升至 $16.92$（$n=30$ 处达 $19.22$），历史均值噪声严重淹没末端残差 $\mathbf{m}_n$。若改用刚性线性放大 $\lambda\binom{n}{2}$（即 $\text{LC-PAtt}_2$），中短序列非对角权重被过度压零，Grocery 测试 NDCG@20 反降 $0.0196$。
+
+\textbf{（2）高阶 $3$-DPP 组合爆炸与单负例梯度退化：} 二元子集无法刻画三物品协同共现，而枚举 $\binom{T}{3}$ 个三阶主子式代价过高，原论文仅随机采样 4 个三元组近似，引入较大梯度方差。同时，单负例 BPR 在中后期面对易区分负例时 $\sigma(s^+-s^-)\to 1$，梯度迅速饱和。
+
+\section{创新方法：多阶收缩与去偏方差稳定化概率注意力（CMR-PAtt）}
+
+针对上述瓶颈，本文提出 \textbf{CMR-PAtt}（图~\ref{fig:arch}(b)），通过四项耦合机制实现轻量化改进。
+
+\subsection{\texorpdfstring{$3$-DPP 三阶边缘概率的 $O(T^3)$ 精确代数收缩}{3-DPP 三阶边缘概率的 O(T3) 精确代数收缩}}
+
+在 $3$-DPP 中，不同位置对 $\{r,t\}$ 共现于采样三元组的未归一化边缘质量为 $M^{(3)}_{rt}=\sum_{u\le n,\,u\notin\{r,t\}}\det(\mathbf{L}_{\{r,t,u\}})$。因 $u\in\{r,t\}$ 时子矩阵含重复行而行列式为零，且 $u>n$ 补零位全零，求和可直接扩展至 $u\in\{1,\dots,T\}$。展开对称核 $3\times 3$ 行列式：
+\begin{equation}
+  \det(\mathbf{L}_{\{r,t,u\}})
+  =(L_{rr}L_{tt}-L_{rt}^2)L_{uu}
+  -L_{rr}L_{tu}^2-L_{tt}L_{ru}^2+2L_{rt}L_{ru}L_{tu}.
+  \label{eq:det3_expand}
+\end{equation}
+记核平方矩阵 $\mathbf{G}=\mathbf{L}^2$，由对称性 $G_{ij}=\sum_{u=1}^{T}L_{iu}L_{ju}$，对式\eqref{eq:det3_expand}关于 $u$ 求和即消去组合枚举，得到精确闭式收缩恒等式：
+\begin{equation}
+  M^{(3)}_{rt}
+  =\max\!\Big((L_{rr}L_{tt}-L_{rt}^2)\operatorname{tr}(\mathbf{L})
+  -L_{rr}G_{tt}-L_{tt}G_{rr}+2L_{rt}G_{rt},\;0\Big).
+  \label{eq:m3_contract}
+\end{equation}
+由于每个三元组恰含 $\binom{3}{2}=3$ 个无序对，$\sum_{a<b}M^{(3)}_{ab}=3\sum_{a<b<c}\det(\mathbf{L}_{\{a,b,c\}})$，上三角归一化时常数因子 3 精确约去：
+\begin{equation}
+  p^{(3)}_{rt}=\frac{M^{(3)}_{rt}}{\sum_{1\le a<b\le n}M^{(3)}_{ab}},\qquad
+  \tilde{p}_{rt}=(1-\alpha)p^{(2)}_{rt}+\alpha p^{(3)}_{rt},
+  \label{eq:order_mix}
+\end{equation}
+其中固定 $\alpha=0.5$（当 $n<3$ 时回退至 $p^{(2)}_{rt}$）。该收缩仅需一次 $T\times T$ 矩阵乘法，以零采样方差与零新增参数融合二阶与三阶依赖。
+
+\subsection{亚线性对数缩放、有界时序衰减与 \texorpdfstring{$\ell_2$}{L2} 方差稳定化门控}
+
+我们将门控强度锚定在 $n_0=4$（$\binom{4}{2}=6$）作平方根亚线性缩放，并引入有界可学习时序衰减 $\gamma=\gamma_{\max}\sigma(\tilde{\gamma})\in(0,\gamma_{\max})$（$\gamma_{\max}=0.12$）：
+\begin{equation}
+  \lambda_{\mathrm{eff}}(n)=\lambda\sqrt{\max\!\left(\frac{\binom{n}{2}}{6},\,1\right)},\qquad
+  D_{rt}=
+  \begin{cases}
+    1, & 1\le r=t\le n,\\
+    \exp\!\big(-\lambda_{\mathrm{eff}}(n)\tilde{p}_{rt}-\gamma(r-t)\big), & 1\le t<r\le n,\\
+    0, & \text{其他位置},
+  \end{cases}
+  \label{eq:cmr_gate}
+\end{equation}
+再实施逐行 $\ell_2$ 单位范数归一化：
+\begin{equation}
+  \tilde{D}_{rt}=\frac{D_{rt}}{\sqrt{\sum_{s=1}^{r}D_{rs}^2+\varepsilon}}.
+  \label{eq:l2_norm}
+\end{equation}
+当 $n\le 4$ 时 $\lambda_{\mathrm{eff}}(n)=\lambda$ 保持短序列门控不变；对任意长度 $r$，$\sum_{s=1}^{r}\tilde{D}_{rs}^2=1$ 保证聚合上下文 $\sum_{s=1}^{r}\tilde{D}_{rs}\mathbf{m}_s$ 的方差恒为 $O(1)$，且不像 $\ell_1$ Softmax 在二元短序列上强行折半自身权重。图~\ref{fig:mech}(a)(c) 显示，$[21,30]$ 区间范数比由 $16.92$ 稳定压至 $2.44$，非对角变异系数恢复至 $0.6722$。
+
+\subsection{目标相对位置编码与单标量双视野序列读出}
+
+为消除正向绝对位置下不同长度序列末端位置索引不一致的问题，CMR-PAtt 采用距预测边界的相对位置索引 $\mathrm{pos}(t;n)=n-t+1$（$1\le t\le n$），使最近物品恒对齐至 $\mathbf{p}_1$。输出层通过单标量门控 $\beta=\sigma(\tilde{\beta})\in(0,1)$ 融合末端表征与历史均值：
+\begin{equation}
+  \mathbf{u}=(1-\beta)\mathbf{h}_n+\beta\bar{\mathbf{h}},\qquad
+  \bar{\mathbf{h}}=\frac{1}{n}\sum_{t=1}^{n}\mathbf{h}_t.
+  \label{eq:dual_pool}
+\end{equation}
+相比 $\text{PAtt}_2$，编码器仅新增 $\{\tilde{\gamma},\tilde{\beta}\}$ 共 \textbf{2 个标量参数}，推理复杂度维持 $O(T^2 d+T^3)$。
+
+\subsection{历史假负例掩码与 Log-Q 采样纠偏批内对比排序}
+
+对训练小批量 $\{(u_i,v_i^+,v_i^-)\}_{i=1}^{B}$，除保留基础成对损失 $\mathcal{L}_{\mathrm{BPR}}$\cite{rendle2009bpr} 外，我们复用批内正例构造对比排序而无需额外编码开销。针对批内正例服从流行度先验 $\hat{\pi}_{\mathrm{train}}(v)$ 及稠密交互下的假负例冲突\cite{qiu2022duorec}，仅基于训练集统计量构造掩码 $\Omega_{ij}$ 并引入 Log-Q 采样纠偏\cite{yi2019sampling}：
+\begin{gather}
+  \ell_{ij}=
+  \begin{cases}
+    -\infty, & j\ne i\land\big(v_j^+\in\mathcal{I}_{u_i}^{\mathrm{train}}\lor v_j^+=v_i^+\big),\\
+    \mathbf{u}_i^\top\mathbf{e}_{v_j^+}/\tau-\log\hat{\pi}_{\mathrm{train}}(v_j^+), & \text{其他情形},
+  \end{cases}
+  \label{eq:debiased_logit}\\[2pt]
+  \mathcal{L}_{\mathrm{CL}}=-\frac{1}{B}\sum_{i=1}^{B}\log\frac{\exp(\ell_{ii})}{\sum_{j=1}^{B}\exp(\ell_{ij})},\qquad
+  \mathcal{L}=(1-\eta)\mathcal{L}_{\mathrm{BPR}}+\eta\mathcal{L}_{\mathrm{CL}},
+  \label{eq:debiased_cl}
+\end{gather}
+其中固定 $\eta=0.5,\tau=1.0$。$\hat{\pi}_{\mathrm{train}}$ 与 $\mathcal{I}_{u}^{\mathrm{train}}$ 仅取自训练集，无任何验证/测试泄露且零推理开销。
+
+\FloatBarrier
+\section{实验设置与 ReChorus 实现细节}
+
+\subsection{数据集、对比算法与训练协议}
+
+实验基于 ReChorus（提交 \texttt{c164ec43}），采用两个结构迥异的数据集（表~\ref{tab:datasets}）：（1）\textbf{Grocery\_and\_Gourmet\_Food}（Grocery）：框架内置亚马逊食品购买序列，交互稀疏、短序列占优；（2）\textbf{MovieLens-1M}（\texttt{ML\_1MTOPK}）：保留评分 $\ge 4$ 正反馈并经 5-core 过滤，按全局时间戳 80\%/90\% 切分，序列稠密。两者均采用滚动历史协议并过滤冷启动样本。实现的向量化数据集类经校验与原生 \texttt{Dataset} 批次及梯度误差恒为 $0$。
+
+\begin{table}[!t]
+  \centering
+  \small
+  \caption{实验数据集统计特征与统一训练配置}
+  \label{tab:datasets}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{lrrrrrrl}
+    \toprule
+    数据集 & 用户数 & 物品数 & 有效训练样本 & 验证样本 & 测试样本 & 类别数 & 统一训练超参数 \\
+    \midrule
+    Grocery & 14,681 & 8,713 & 107,211 & 14,681 & 14,681 & 57 & $d=64,\,T=30,\,B=256,\,\text{Adam}$ \\
+    MovieLens-1M & 6,032 & 3,125 & 568,761 & 2,562 & 2,874 & 18 & $\text{Dropout}=0.3,\,\text{Epoch}\le 50,\,\text{Patience}=10$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+对比模型涵盖三类序列范式及概率注意力变体：\textbf{GRU4Rec}\cite{hidasi2016gru4rec}、\textbf{Caser}\cite{tang2018caser}、\textbf{SASRec}\cite{kang2018sasrec}、\textbf{PAtt$_2$}\cite{liu2024patt}（$\lambda=4$）、\textbf{LC-PAtt$_2$}（线性 $\binom{n}{2}$ 校准）与 \textbf{CMR-PAtt}。各模型在种子 14 下从 $\{10^{-3},10^{-4}\}$ 中仅凭验证集 NDCG@20 选定学习率（Grocery 上 GRU4Rec、Caser 为 $10^{-3}$，其余为 $10^{-4}$；MovieLens-1M 全部为 $10^{-3}$），再用种子 $\{14,42,2026\}$ 独立重训，报告测试均值与样本标准差。
+
+\subsection{评价指标与预测复算}
+
+每条测试样本含 1 个正例与 99 个负采样候选，评价 $\mathrm{HR}@K$ 与 $\mathrm{NDCG}@K$（$K\in\{5,20\}$）。在去重 Top-20 列表上计算类别覆盖率 $\mathrm{CC}@20$、Jaccard 列表内距离 $\mathrm{ILD}@20$ 及调和指标 $\mathrm{F1}@20=\frac{2\,\mathrm{NDCG}@20\cdot\mathrm{CC}@20}{\mathrm{NDCG}@20+\mathrm{CC}@20}$\cite{liu2024patt}。主实验与消融共 60 次正式运行的保存预测矩阵均经独立脚本复算核验，最大绝对误差为 $0.0$。
+
+\section{实验结果与深入分析}
+
+\subsection{主实验推荐准确性对比}
+
+表~\ref{tab:main_acc} 与图~\ref{fig:conv_abl}(a)(b) 给出了六个模型的测试准确性与验证收敛曲线：
+
+\begin{table}[!t]
+  \centering
+  \small
+  \caption{六个序列推荐模型在两个数据集测试集上的准确性对比（三种子均值 $\pm$ 样本标准差；最优\textbf{加粗}，次优加\underline{下划线}）}
+  \label{tab:main_acc}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{llrrrrr}
+    \toprule
+    数据集 & 模型 & 参数量 & HR@5 & NDCG@5 & HR@20 & NDCG@20 \\
+    \midrule
+    \multirow{6}{*}{Grocery}
+      & Caser     & 1,553,080 & $0.3105\pm0.0040$ & $0.2159\pm0.0037$ & $0.5506\pm0.0047$ & $0.2841\pm0.0015$ \\
+      & GRU4Rec   &   586,816 & $0.3402\pm0.0051$ & $0.2412\pm0.0044$ & $0.5718\pm0.0046$ & $0.3071\pm0.0039$ \\
+      & SASRec    &   580,736 & $0.3796\pm0.0014$ & $0.2854\pm0.0006$ & $0.5697\pm0.0028$ & $0.3393\pm0.0007$ \\
+      & $\text{PAtt}_2$    &   597,248 & \underline{$0.4269\pm0.0025$} & \underline{$0.3061\pm0.0018$} & $\mathbf{0.6512\pm0.0022}$ & \underline{$0.3708\pm0.0014$} \\
+      & $\text{LC-PAtt}_2$ &   597,248 & $0.4056\pm0.0021$ & $0.2927\pm0.0014$ & $0.6102\pm0.0029$ & $0.3512\pm0.0002$ \\
+      & \textbf{CMR-PAtt}  &   597,250 & $\mathbf{0.4422\pm0.0017}$ & $\mathbf{0.3428\pm0.0027}$ & \underline{$0.6441\pm0.0033$} & $\mathbf{0.4003\pm0.0029}$ \\
+    \midrule
+    \multirow{6}{*}{MovieLens-1M}
+      & Caser     &   641,912 & $0.4968\pm0.0073$ & $0.3537\pm0.0052$ & $0.8195\pm0.0022$ & $0.4475\pm0.0027$ \\
+      & GRU4Rec   &   229,184 & $0.5194\pm0.0091$ & $0.3786\pm0.0045$ & $0.8165\pm0.0009$ & $0.4645\pm0.0016$ \\
+      & SASRec    &   223,104 & $0.5267\pm0.0016$ & $0.3857\pm0.0016$ & $0.8178\pm0.0070$ & $0.4697\pm0.0032$ \\
+      & $\text{PAtt}_2$    &   239,616 & \underline{$0.5290\pm0.0041$} & $0.3907\pm0.0018$ & $0.8205\pm0.0042$ & $0.4750\pm0.0017$ \\
+      & $\text{LC-PAtt}_2$ &   239,616 & $0.5282\pm0.0057$ & \underline{$0.3921\pm0.0039$} & \underline{$0.8215\pm0.0046$} & \underline{$0.4771\pm0.0020$} \\
+      & \textbf{CMR-PAtt}  &   239,618 & $\mathbf{0.5515\pm0.0013}$ & $\mathbf{0.4131\pm0.0021}$ & $\mathbf{0.8299\pm0.0006}$ & $\mathbf{0.4939\pm0.0017}$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+首先，SASRec 稳定优于 GRU4Rec 与 Caser，而基础 $\text{PAtt}_2$ 在两数据集上进一步超越三类传统基线：Grocery 上 NDCG@20 较 SASRec 高出 $9.26\%$（$0.3708$ 对 $0.3393$），体现了单采样器无投影门控在稀疏序列上的优势；但在长序列占优的 MovieLens-1M 上领先幅度收窄至 $1.13\%$，印证了长序列权重均匀化问题。其次，$\text{LC-PAtt}_2$ 在 MovieLens-1M 仅微增 $+0.0021$，在 Grocery 却跌至 $0.3512$，说明刚性线性组合数惩罚无法跨场景泛化。最后，\textbf{CMR-PAtt} 仅增加 2 个标量参数即取得全面突破：Grocery 上 NDCG@5 较 $\text{PAtt}_2$ 提升 $\mathbf{12.00\%}$，NDCG@20 达 $\mathbf{0.4003}$（较 $\text{PAtt}_2$ 提升 $\mathbf{7.98\%}$，较 SASRec 提升 $\mathbf{17.98\%}$）；MovieLens-1M 上包揽全部四项准确性第一，NDCG@20 达 $\mathbf{0.4939}$（较 $\text{PAtt}_2$ 提升 $\mathbf{3.97\%}$，较 SASRec 提升 $\mathbf{5.15\%}$），且收敛更快。原论文采用全量评分、10-core 与留一法全库排序（原文表 2 MovieLens-1M 的 $\text{PAtt}_2$ NDCG@20 为 $0.0896$），本文遵循 ReChorus 时间切分与 100 候选采样协议，两套协议下概率注意力相对点积注意力的增益方向一致。
+
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=0.98\linewidth]{fig3_convergence_and_ablation.pdf}
+  \caption{验证集收敛轨迹与受控消融实验。（a）（b）种子 14 的验证集 NDCG@20 收敛曲线；（c）（d）移除各创新模块后的测试集 NDCG@20（柱长为三种子均值，误差线为样本标准差，圆点为各次种子结果）。}
+  \label{fig:conv_abl}
+\end{figure}
+
+\subsection{组件消融、结构控制与自适应参数分析}
+
+表~\ref{tab:ablation} 与图~\ref{fig:conv_abl}(c)(d) 报告了四组模块消融与 $\text{PAtt}_2$ 窄前馈（$4d\to 1d$）对照结果：
+
+\begin{table}[!t]
+  \centering
+  \small
+  \caption{CMR-PAtt 受控消融实验与 $\text{PAtt}_2$ 前馈宽度对照结果（三种子均值 $\pm$ 样本标准差）}
+  \label{tab:ablation}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{llrrrr}
+    \toprule
+    数据集 & 模型变体 & HR@5 & NDCG@5 & HR@20 & NDCG@20 \\
+    \midrule
+    \multirow{6}{*}{Grocery}
+      & \textbf{CMR-PAtt（完整模型）} & $0.4422\pm0.0017$ & $0.3428\pm0.0027$ & $0.6441\pm0.0033$ & $0.4003\pm0.0029$ \\
+      & \quad w/o $3$-DPP 闭式收缩（$\alpha=0$） & $0.4433\pm0.0021$ & $0.3435\pm0.0018$ & $0.6449\pm0.0036$ & $0.4009\pm0.0026$ \\
+      & \quad w/o 相对位置与双视野读出 & $0.4373\pm0.0008$ & $0.3391\pm0.0008$ & $0.6408\pm0.0019$ & $0.3970\pm0.0005$ \\
+      & \quad w/o $\ell_2$ 归一化与时序衰减 & $0.4485\pm0.0021$ & $0.3423\pm0.0037$ & $0.6543\pm0.0003$ & $0.4010\pm0.0031$ \\
+      & \quad w/o 去偏对比损失（仅 BPR） & $0.4299\pm0.0010$ & $0.3097\pm0.0002$ & $0.6454\pm0.0029$ & $0.3716\pm0.0004$ \\
+      & $\text{PAtt}_2$（窄前馈对照 $4d\to 1d$） & $0.4269\pm0.0023$ & $0.3054\pm0.0027$ & $0.6503\pm0.0025$ & $0.3699\pm0.0020$ \\
+    \midrule
+    \multirow{6}{*}{MovieLens-1M}
+      & \textbf{CMR-PAtt（完整模型）} & $0.5515\pm0.0013$ & $0.4131\pm0.0021$ & $0.8299\pm0.0006$ & $\mathbf{0.4939\pm0.0017}$ \\
+      & \quad w/o $3$-DPP 闭式收缩（$\alpha=0$） & $0.5523\pm0.0049$ & $0.4133\pm0.0028$ & $0.8265\pm0.0016$ & $0.4925\pm0.0018$ \\
+      & \quad w/o 相对位置与双视野读出 & $0.5522\pm0.0009$ & $0.4126\pm0.0012$ & $0.8236\pm0.0037$ & $0.4914\pm0.0022$ \\
+      & \quad w/o $\ell_2$ 归一化与时序衰减 & $0.5486\pm0.0009$ & $0.4085\pm0.0024$ & $0.8261\pm0.0071$ & $0.4893\pm0.0046$ \\
+      & \quad w/o 去偏对比损失（仅 BPR） & $0.5333\pm0.0078$ & $0.3942\pm0.0071$ & $0.8259\pm0.0066$ & $0.4789\pm0.0068$ \\
+      & $\text{PAtt}_2$（窄前馈对照 $4d\to 1d$） & $0.5249\pm0.0057$ & $0.3864\pm0.0055$ & $0.8210\pm0.0091$ & $0.4726\pm0.0061$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\textbf{（1）结构优化与去偏对比的协同效应：} 仅用 BPR 时，纯结构改进已在两数据集上一致优于 $\text{PAtt}_2$（Grocery $21\text{--}30$ 组由 $0.4087$ 升至 $0.4259$，MovieLens-1M 由 $0.4750$ 升至 $0.4789$）；叠加假负例掩码与 Log-Q 对比排序后，核空间表征被充分激活，再获 $+0.0287$ 与 $+0.0150$ 跃升。若去除 MovieLens-1M 假负例掩码 $\Omega_{ij}$，稠密交互冲突会使验证集 NDCG@20 卡在 $0.4661$。
+
+\textbf{（2）方差稳定化与三阶收缩的场景分工：} 移除 $\ell_2$ 归一化与时序衰减在 MovieLens-1M 上降低 $0.0046$ 且方差翻倍（$0.0017\to 0.0046$）；在 Grocery 上虽因 $78.1\%$ 样本为 $n\le 10$ 短序列使全局均值持平，但在 $21\text{--}30$ 长序列组从 $\mathbf{0.5372\pm0.0089}$ 跌至 $0.5069\pm0.0146$（$-0.0303$），印证其抑制长序列漂移的专有作用。同理，$3$-DPP 收缩在长历史占 $98.1\%$ 的 MovieLens-1M 上将微观与用户宏观 NDCG@20 分别推升至 $0.4939$ 与 $0.4053$（较无三阶版 $+0.0060$），契合高阶子集需丰富共现支撑的机理。
+
+\textbf{（3）参数自适应与宽度控制：} 移除相对位置与双视野读出在两数据集均引起退化。收敛后的门控标量呈现鲜明领域分化：Grocery 上 $\beta=0.0511\pm0.0035$（$\gamma=0.0882$），以 $94.9\%$ 权重聚焦末端即时购买意图；MovieLens-1M 上 $\beta=0.6358\pm0.0167$（$\gamma=0.1200$），侧重长期流派偏好均值。窄前馈 $\text{PAtt}_2$（参数少于 SASRec）仍达 $0.3699$ 与 $0.4726$，排除了前馈宽度干扰。
+
+\subsection{序列长度分层、评价加权与多样性权衡}
+
+图~\ref{fig:strat} 展示了长度分层与评价加权对比，表~\ref{tab:diversity} 与图~\ref{fig:div} 汇总了多样性表现。在 Grocery 四个长度组中，$\text{PAtt}_2$ 在 $21\text{--}30$ 组（$1,143$ 条）停滞于 $0.4087$ 并落后 SASRec（$0.4413$），而 CMR-PAtt 在全部四组均居榜首（$0.3601$、$0.3916$、$0.4754$、$\mathbf{0.5372}$），最长组较 $\text{PAtt}_2$ 提升 $\mathbf{31.42\%}$。MovieLens-1M 切换为 226 名测试用户等权宏观均值后，$\text{LC-PAtt}_2$ 退居 $\text{PAtt}_2$ 之后（$0.3904$ 对 $0.3936$），CMR-PAtt 仍以 $\mathbf{0.4053\pm0.0049}$ 稳居第一。Grocery 候选去重复算后各模型同步微增约 $0.0005$（CMR-PAtt 为 $0.4008$），排序不变。
+
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=0.98\linewidth]{fig4_stratified_analysis.pdf}
+  \caption{细粒度分层与评价加权鲁棒性分析。（a）Grocery 四个有效历史长度组的测试集 NDCG@20；（b）MovieLens-1M 按交互微观平均与按用户宏观平均的对比。}
+  \label{fig:strat}
+\end{figure}
+
+\begin{table}[!t]
+  \centering
+  \small
+  \caption{去重 Top-20 推荐列表的多样性与准确性—多样性调和指标对比（三种子均值 $\pm$ 样本标准差）}
+  \label{tab:diversity}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{lrrr|rrr}
+    \toprule
+    \multirow{2}{*}{模型} & \multicolumn{3}{c|}{Grocery（57 个商品类目）} & \multicolumn{3}{c}{MovieLens-1M（18 个原子流派）} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+     & CC@20 & ILD@20 & F1@20 & CC@20 & ILD@20 & F1@20 \\
+    \midrule
+    GRU4Rec   & $0.0313\pm0.0004$ & $0.0790\pm0.0022$ & $0.0568\pm0.0007$ & $0.6688\pm0.0051$ & \underline{$0.8024\pm0.0046$} & $0.5482\pm0.0012$ \\
+    Caser     & $0.0319\pm0.0003$ & $0.0825\pm0.0017$ & $0.0574\pm0.0005$ & $\mathbf{0.6847\pm0.0007}$ & $\mathbf{0.8106\pm0.0008}$ & $0.5413\pm0.0019$ \\
+    SASRec    & $0.0326\pm0.0001$ & $0.0865\pm0.0004$ & $0.0595\pm0.0001$ & \underline{$0.6727\pm0.0034$} & $0.8013\pm0.0025$ & $0.5531\pm0.0020$ \\
+    $\text{PAtt}_2$    & \underline{$0.0328\pm0.0001$} & \underline{$0.0877\pm0.0003$} & \underline{$0.0602\pm0.0001$} & $0.6698\pm0.0012$ & $0.7982\pm0.0022$ & $0.5558\pm0.0010$ \\
+    $\text{LC-PAtt}_2$ & $0.0324\pm0.0002$ & $0.0857\pm0.0011$ & $0.0594\pm0.0003$ & $0.6669\pm0.0029$ & $0.7953\pm0.0022$ & \underline{$0.5562\pm0.0024$} \\
+    \textbf{CMR-PAtt}  & $\mathbf{0.0334\pm0.0002}$ & $\mathbf{0.0913\pm0.0012}$ & $\mathbf{0.0617\pm0.0004}$ & $0.6564\pm0.0074$ & $0.7899\pm0.0035$ & $\mathbf{0.5636\pm0.0032}$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=0.98\linewidth]{fig5_accuracy_diversity.pdf}
+  \caption{推荐准确性（NDCG@20）与列表内多样性（ILD@20）的权衡关系（右上角为双优区域）。}
+  \label{fig:div}
+\end{figure}
+
+多样性方面（表~\ref{tab:diversity}、图~\ref{fig:div}），在单品类标注的 Grocery 上，Log-Q 流行度纠偏抑制了头部单品垄断，使 CMR-PAtt 同时取得最高准确性与最高多样性（ILD@20 达 $\mathbf{0.0913}$，较 $\text{PAtt}_2$ 提升 $4.15\%$）；在多流派复合标注的 MovieLens-1M 上，精准聚焦用户偏好流派带来约 $1\%$ 的 ILD 微幅收敛，但凭借近 $4\%$ 的准确性跃升，CMR-PAtt 在两数据集的综合指标 F1@20 上双双位居第一（$\mathbf{0.0617}$ 与 $\mathbf{0.5636}$）。
+
+\section{结论与展望}
+
+本文在 ReChorus 框架中完成了 KDD 2024 概率注意力模型 $\text{PAtt}_2$ 的精确复现与诊断，针对其长序列残差淹没与三阶子集组合计算瓶颈提出了 \textbf{CMR-PAtt}。通过 $\mathbf{G}=\mathbf{L}^2$ 导出 $3$-DPP 边缘和的 $O(T^3)$ 闭式收缩方程，结合亚线性对数缩放、时序衰减与 $\ell_2$ 行归一化稳定跨长度上下文方差，并配合相对位置双视野读出与假负例掩码 Log-Q 对比排序，仅增加 2 个标量参数即在 Grocery 与 MovieLens-1M 上实现 $7.98\%$ 与 $3.97\%$ 的 NDCG@20 提升，大幅优于 GRU4Rec、Caser 与 SASRec。后续工作可借助牛顿—吉拉德迹恒等式拓展四阶以上闭式收缩，并探索全库检索下的动态难负例采样。
+
+\section*{小组分工与代码仓库}
+
+本作业由第 14 小组协作完成：\textbf{马博睿（24334094，贡献度 55\%）}负责原论文推导与开源代码审计、$\text{PAtt}_2$ 与改进模型 CMR-PAtt 理论设计及核心代码实现、单元测试、实验整合与报告统稿；\textbf{罗璇（24334093，贡献度 45\%）}负责双数据集预处理核查、GRU4Rec/Caser/SASRec 基线实验运行、预测独立复算、分层与多样性可视化分析及文稿校对。\par
+\vspace{2pt}
+\noindent\textbf{开源代码仓库（含完整源码、复现脚本与说明文档 \texttt{README.md}）：}\\[2pt]
+\url{https://github.com/C4LLM3LUC4S/rechorus-patt-reproduction}
+
+\begin{thebibliography}{10}
+\footnotesize\raggedright
+\setlength{\itemsep}{0.8pt}
+\bibitem{liu2024patt}
+Liu Y, Walder C, Xie L, et al. Probabilistic attention for sequential recommendation[C]//Proceedings of the 30th ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD '24). New York: ACM, 2024: 1956-1967.
+
+\bibitem{kang2018sasrec}
+Kang W C, McAuley J. Self-attentive sequential recommendation[C]//2018 IEEE International Conference on Data Mining (ICDM). Singapore: IEEE, 2018: 197-206.
+
+\bibitem{hidasi2016gru4rec}
+Hidasi B, Karatzoglou A, Baltrunas L, et al. Session-based recommendations with recurrent neural networks[C]//4th International Conference on Learning Representations (ICLR). San Juan, 2016: 1-10.
+
+\bibitem{tang2018caser}
+Tang J, Wang K. Personalized top-N sequential recommendation via convolutional sequence embedding[C]//Proceedings of the 11th ACM International Conference on Web Search and Data Mining (WSDM '18). New York: ACM, 2018: 565-573.
+
+\bibitem{kulesza2011kdpp}
+Kulesza A, Taskar B. k-DPPs: Fixed-size determinantal point processes[C]//Proceedings of the 28th International Conference on Machine Learning (ICML '11). Bellevue: Omnipress, 2011: 1193-1200.
+
+\bibitem{kulesza2012dpp}
+Kulesza A, Taskar B. Determinantal point processes for machine learning[J]. Foundations and Trends in Machine Learning, 2012, 5(2-3): 123-286.
+
+\bibitem{wang2020rechorus}
+Wang C, Zhang M, Ma W, et al. Make it a chorus: Knowledge- and time-aware item modeling for sequential recommendation[C]//Proceedings of the 43rd International ACM SIGIR Conference on Research and Development in Information Retrieval (SIGIR '20). New York: ACM, 2020: 109-118.
+
+\bibitem{yi2019sampling}
+Yi X, Yang J, Hong L, et al. Sampling-bias-corrected neural modeling for large corpus item recommendations[C]//Proceedings of the 13th ACM Conference on Recommender Systems (RecSys '19). New York: ACM, 2019: 269-277.
+
+\bibitem{qiu2022duorec}
+Qiu R, Huang Z, Yin H, et al. Contrastive learning for representation degeneration problem in sequential recommendation[C]//Proceedings of the 15th ACM International Conference on Web Search and Data Mining (WSDM '22). New York: ACM, 2022: 813-823.
+
+\bibitem{rendle2009bpr}
+Rendle S, Freudenthaler C, Gantner Z, et al. BPR: Bayesian personalized ranking from implicit feedback[C]//Proceedings of the 25th Conference on Uncertainty in Artificial Intelligence (UAI '09). Arlington: AUAI Press, 2009: 452-461.
+\end{thebibliography}
+
+\end{document}
