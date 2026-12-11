@@ -1,7 +1,7 @@
 # 多阶代数收缩与去偏方差稳定化概率注意力序列推荐（CMR-PAtt）
 
 **机器学习课程期末作业（第 14 小组）**  
-**小组成员**：马博睿（24334094，贡献度 55%） · 罗璇（24334093，贡献度 45%）  
+**小组成员**：马博睿（贡献度 55%） · 罗璇（贡献度 45%）  
 **选读论文**：Yuli Liu, Christian Walder, Lexing Xie, Yiqun Liu. *Probabilistic Attention for Sequential Recommendation*. **KDD 2024**, pp. 1956–1967. DOI: `10.1145/3637528.3671733`
 
 ---
